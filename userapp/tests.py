@@ -2,6 +2,8 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from userapp.forms import RegisterForm
+
 
 class LoginLogoutViewTests(TestCase):
     def setUp(self):
@@ -61,3 +63,67 @@ class LoginLogoutViewTests(TestCase):
         # 405 must not log the user out: a fresh request proves the session survived.
         response = self.client.get(reverse('urlapp:index'))
         self.assertTrue(response.wsgi_request.user.is_authenticated)
+
+
+class RegisterViewTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+
+        self.password = 'senha-teste'
+        self.user = User.objects.create_user(username='tester', password=self.password)
+
+    def test_get_renders(self):
+        url = reverse('userapp:register')
+
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'userapp/register.html')
+
+    def test_valid_post_creates_user_with_hashed_password(self):
+        url = reverse('userapp:register')
+        data = {'username': 'usuario-test2', 'password1': self.password, 'password2': self.password}
+
+        self.client.post(url, data)
+
+        created = get_user_model().objects.get(username=data['username'])
+        self.assertNotEqual(created.password, data['password1'])
+        self.assertTrue(created.check_password(data['password1']))
+
+    def test_valid_post_redirects_and_logs_in(self):
+        url = reverse('userapp:register')
+        data = {'username': 'novo_tester', 'password1': self.password, 'password2': self.password}
+        response = self.client.post(url, data)
+
+        self.assertRedirects(response, reverse('urlapp:index'))
+        self.assertTrue(response.wsgi_request.user.is_authenticated)
+
+    def test_different_passwords_fails(self):
+        url = reverse('userapp:register')
+        data = {'username': self.user.username + '_novo', 'password1': self.password, 'password2': 'senha-teste-errada'}
+
+        response = self.client.post(url, data)
+        form = response.context['form']
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            form,
+            'password2',
+            RegisterForm.error_messages['password_mismatch']
+        )
+
+        existent_user = get_user_model().objects.filter(username=data['username']).exists()
+        self.assertFalse(existent_user, f"Erro: O usuário '{data['username']}' foi criado mesmo com erro no formulário!")
+
+    def test_duplicated_user(self):
+        url = reverse('userapp:register')
+        data = {'username': self.user.username, 'password1': self.password, 'password2': self.password}
+        response = self.client.post(url, data)
+        form = response.context['form']
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            form,
+            'username',
+            'Um usuário com este nome de usuário já existe.'
+        )
