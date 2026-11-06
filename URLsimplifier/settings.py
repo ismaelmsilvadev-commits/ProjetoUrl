@@ -106,7 +106,7 @@ MAILERS = {
 }
 
 AUTH_USER_MODEL = 'userapp.Usuario'
-LOGIN_REDIRECT_URL = 'urlapp:index'
+LOGIN_REDIRECT_URL = 'urlapp:my_links'
 LOGIN_URL = 'userapp:login'
 LOGOUT_REDIRECT_URL = 'urlapp:index'
 MESSAGE_TAGS = {

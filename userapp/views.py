@@ -9,7 +9,7 @@ from .forms import RegisterForm
 class RegisterView(SuccessMessageMixin, CreateView):
     form_class = RegisterForm
     template_name = 'userapp/register.html'
-    success_url = reverse_lazy('urlapp:index')
+    success_url = reverse_lazy('urlapp:my_links')
     success_message = "Conta criada! Bem-vindo(a)."
 
     def form_valid(self, form):

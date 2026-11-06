@@ -25,7 +25,7 @@ class LoginLogoutViewTests(TestCase):
 
         response = self.client.post(url, {'username': self.user.username, 'password': self.password})
 
-        self.assertRedirects(response, reverse('urlapp:index'))
+        self.assertRedirects(response, reverse('urlapp:my_links'))
         self.assertTrue(response.wsgi_request.user.is_authenticated)
 
     def test_login_with_wrong_password_shows_error(self):
@@ -95,7 +95,7 @@ class RegisterViewTests(TestCase):
         data = {'username': 'novo_tester', 'password1': self.password, 'password2': self.password}
         response = self.client.post(url, data)
 
-        self.assertRedirects(response, reverse('urlapp:index'))
+        self.assertRedirects(response, reverse('urlapp:my_links'))
         self.assertTrue(response.wsgi_request.user.is_authenticated)
 
     def test_different_passwords_fails(self):

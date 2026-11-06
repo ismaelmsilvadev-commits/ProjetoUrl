@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %} Meus links | Shortened URLs {% endblock title %}
+{% block content %}
+    <div class="container">
+        <div class="text-center">
+            <h2 class="my-5">Meus Links</h2>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                <th scope="col">URL curta</th>
+                <th scope="col">Destino</th>
+                <th scope="col">Criado em</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for link in links %}
+                    <tr>
+                    {% url 'urlapp:redirect' link.code as route %}
+                    <td><a href="{{ request.scheme }}://{{ request.get_host }}{{ route }}">{{ request.scheme }}://{{ request.get_host }}{{ route }}</a></td>
+                    <td>{{ link.url_destination }}</td>
+                    <td>{{ link.creation_date }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3">Você ainda não tem links</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock content %}
