@@ -1,29 +1,46 @@
 import secrets
-from django.db import models
+import string
+
 from django.conf import settings
+from django.db import IntegrityError, models, transaction
+
+CODE_LENGTH = 7
+CODE_ALPHABET = string.ascii_letters + string.digits
+MAX_CODE_ATTEMPTS = 10
 
 
-def gerar_codigo_unico():
-  # Retorna uma string segura contendo letras e números (ex: 'aB3x9Z')
-  # 4 bytes geram uma string de aproximadamente 6 caracteres, ideal para encurtadores
-  return secrets.token_urlsafe(4)[:10]
+def gerar_codigo_unico(tamanho=CODE_LENGTH):
+    """Sorteia um código com letras e dígitos (62^7 ≈ 3,5 trilhões de combinações)."""
+    return ''.join(secrets.choice(CODE_ALPHABET) for _ in range(tamanho))
 
-# Create your models here.
+
 class Link(models.Model):
-    code = models.CharField(unique=True, max_length=10, default=gerar_codigo_unico)
+    # Sem default: o save() gera o código e trata colisão.
+    code = models.CharField(unique=True, max_length=10, blank=True)
     url_destination = models.URLField(max_length=2048)
     url_owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     creation_date = models.DateTimeField(auto_now_add=True)
 
-    def __str__(self):
-        return self.url_destination
-
     class Meta:
-
-        # Nome personalizado
         db_table = 'tb_link'
-
-       
-
         verbose_name = 'Link'
         verbose_name_plural = 'Links'
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        # Código já definido (explícito ou edição): salva normalmente.
+        if self.code:
+            return super().save(*args, **kwargs)
+
+        for _ in range(MAX_CODE_ATTEMPTS):
+            self.code = gerar_codigo_unico()
+            try:
+                # Savepoint: se o código colidir, desfaz só esta tentativa.
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                continue
+
+        raise RuntimeError('Não foi possível gerar um código único.')

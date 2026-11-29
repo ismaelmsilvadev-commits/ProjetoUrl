@@ -1,30 +1,46 @@
 {% extends 'base.html' %}
-{% load static %}
-{% block title %} Meus links | Shortened URLs {% endblock title %}
+{% block title %}Meus links | Shortened URLs{% endblock title %}
 {% block content %}
     <div class="container">
-        <div class="text-center">
-            <h2 class="my-5">Meus Links</h2>
-        </div>
-        <table class="table">
+        <h2 class="text-center my-5">Meus links</h2>
+
+        <form method="post" class="mb-4">
+            {% csrf_token %}
+            <div class="input-group">
+                {{ form.url_destination }}
+                <button type="submit" class="btn btn-primary">Encurtar</button>
+            </div>
+            {% if form.url_destination.errors %}
+                <div class="text-danger mt-1">{{ form.url_destination.errors }}</div>
+            {% endif %}
+        </form>
+
+        <table class="table align-middle">
             <thead>
                 <tr>
-                <th scope="col">URL curta</th>
-                <th scope="col">Destino</th>
-                <th scope="col">Criado em</th>
+                    <th scope="col">URL curta</th>
+                    <th scope="col">Destino</th>
+                    <th scope="col">Criado em</th>
+                    <th scope="col"></th>
                 </tr>
             </thead>
             <tbody>
                 {% for link in links %}
-                    <tr>
                     {% url 'urlapp:redirect' link.code as route %}
-                    <td><a href="{{ request.scheme }}://{{ request.get_host }}{{ route }}">{{ request.scheme }}://{{ request.get_host }}{{ route }}</a></td>
-                    <td>{{ link.url_destination }}</td>
-                    <td>{{ link.creation_date }}</td>
-                    </tr>
-                    {% empty %}
                     <tr>
-                        <td colspan="3">Você ainda não tem links</td>
+                        <td><a href="{{ request.scheme }}://{{ request.get_host }}{{ route }}">{{ request.scheme }}://{{ request.get_host }}{{ route }}</a></td>
+                        <td class="text-break">{{ link.url_destination }}</td>
+                        <td>{{ link.creation_date|date:"d/m/Y H:i" }}</td>
+                        <td class="text-end">
+                            <form action="{% url 'urlapp:delete' link.code %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="4">Você ainda não tem links.</td>
                     </tr>
                 {% endfor %}
             </tbody>
