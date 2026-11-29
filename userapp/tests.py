@@ -106,14 +106,12 @@ class RegisterViewTests(TestCase):
         form = response.context['form']
 
         self.assertEqual(response.status_code, 200)
-        self.assertFormError(
-            form,
-            'password2',
-            RegisterForm.error_messages['password_mismatch']
-        )
+        self.assertFormError(form, 'password2', RegisterForm.error_messages['password_mismatch'])
 
         existent_user = get_user_model().objects.filter(username=data['username']).exists()
-        self.assertFalse(existent_user, f"Erro: O usuário '{data['username']}' foi criado mesmo com erro no formulário!")
+        self.assertFalse(
+            existent_user, f"Erro: O usuário '{data['username']}' foi criado mesmo com erro no formulário!"
+        )
 
     def test_duplicated_user(self):
         url = reverse('userapp:register')
@@ -122,8 +120,4 @@ class RegisterViewTests(TestCase):
         form = response.context['form']
 
         self.assertEqual(response.status_code, 200)
-        self.assertFormError(
-            form,
-            'username',
-            'Um usuário com este nome de usuário já existe.'
-        )
+        self.assertFormError(form, 'username', 'Um usuário com este nome de usuário já existe.')
